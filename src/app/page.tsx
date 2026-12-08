@@ -1,12 +1,5 @@
-'use client';
+import { redirect } from 'next/navigation';
 
-import { SingnIn } from "./components/Auth/SingnIn";
-import { Container } from "./styles";
-
-export default function Home() {
-  return (
-    <Container>
-     <SingnIn />
-    </Container>
-  );
+export default function Inicio() {
+  redirect('/dashboard');
 }

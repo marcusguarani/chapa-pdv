@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: chapa-pdv-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: chapa
+      POSTGRES_PASSWORD: chapa
+      POSTGRES_DB: chapa_pdv
+    ports:
+      - "5432:5432"
+    volumes:
+      - chapa-pdv-data:/var/lib/postgresql/data
+
+volumes:
+  chapa-pdv-data:

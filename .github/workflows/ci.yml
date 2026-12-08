@@ -1,0 +1,46 @@
+# Valida cada push/PR: lint, tipos, migrations + seed num Postgres real e build.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: chapa
+          POSTGRES_PASSWORD: chapa
+          POSTGRES_DB: chapa_pdv
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U chapa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://chapa:chapa@localhost:5432/chapa_pdv
+      JWT_SECRET: ci-secret-apenas-para-testes
+      CRON_SECRET: ci-cron
+      DEMO_MODE: 'true'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npx tsc --noEmit
+      - run: npm run db:setup
+      - run: npm run build

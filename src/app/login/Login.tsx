@@ -168,7 +168,7 @@ function ConteudoLogin({ demo }: { demo: boolean }) {
 
               <div className="demo">
                 <strong>Modo demonstração</strong>
-                Explore o sistema com cardápio e pedidos de exemplo. Os dados são restaurados automaticamente todos os dias.
+                Explore o sistema com cardápio e pedidos de exemplo dos últimos 30 dias.
               </div>
             </>
           )}

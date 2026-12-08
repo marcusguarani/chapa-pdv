@@ -186,8 +186,7 @@ export function Shell({ sessao, children }: { sessao: Sessao; children: React.Re
         </TopoMobile>
         {sessao.role === 'DEMO' && (
           <FaixaDemo>
-            <strong>Modo demonstração</strong> — fique à vontade para criar pedidos e produtos. Os dados são restaurados
-            diariamente.
+            <strong>Modo demonstração</strong> — fique à vontade para criar pedidos e produtos.
           </FaixaDemo>
         )}
         {children}

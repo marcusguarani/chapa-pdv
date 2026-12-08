@@ -28,7 +28,6 @@ jobs:
     env:
       DATABASE_URL: postgresql://chapa:chapa@localhost:5432/chapa_pdv
       JWT_SECRET: ci-secret-apenas-para-testes
-      CRON_SECRET: ci-cron
       DEMO_MODE: 'true'
 
     steps:

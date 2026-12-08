@@ -16,7 +16,7 @@
     "db:seed": "tsx scripts/seed.ts",
     "db:setup": "npm run db:migrate && npm run db:seed",
     "db:studio": "drizzle-kit studio",
-    "vercel-build": "npm run db:setup && next build"
+    "db:reset-demo": "tsx scripts/reset-demo.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.12",

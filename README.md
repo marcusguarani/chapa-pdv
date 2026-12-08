@@ -13,10 +13,6 @@
   <img src="https://img.shields.io/badge/styled--components-DB7093?style=for-the-badge&logo=styled-components&logoColor=white" alt="styled-components"/>
 </p>
 
-<p align="center">
-  <a href="https://chapa-pdv.vercel.app"><strong>▶ Ver demonstração online</strong></a>
-</p>
-
 ![Dashboard](./docs/dashboard.png)
 
 ## ✨ Funcionalidades
@@ -49,7 +45,7 @@ Aplicação **full-stack em um único projeto Next.js** (App Router): as telas c
 src/
 ├── app/
 │   ├── (app)/            # Telas autenticadas: dashboard, caixa, pedidos, produtos
-│   ├── api/              # API REST: auth, produtos, categorias, clientes, pedidos, dashboard, cron
+│   ├── api/              # API REST: auth, produtos, categorias, clientes, pedidos, dashboard
 │   ├── comanda/[id]/     # Cupom de impressão (server component)
 │   └── login/
 ├── components/           # UI, caixa, pedidos, produtos, dashboard
@@ -104,26 +100,22 @@ Acesse **http://localhost:3000** e entre com:
 | `npm run build` / `npm start` | Build e servidor de produção |
 | `npm run db:setup` | Aplica migrations e popula dados (idempotente) |
 | `npm run db:seed -- --pedidos` | Regera o histórico de pedidos de exemplo |
+| `npm run db:reset-demo` | Restaura cardápio, clientes e pedidos de exemplo (⚠️ apaga os dados atuais) |
 | `npm run db:generate` | Gera nova migration após alterar `src/db/schema.ts` |
 | `npm run db:studio` | Abre o Drizzle Studio para inspecionar o banco |
 
-## ☁️ Deploy (Vercel + Neon)
+## 🖥️ Rodando em produção
 
-1. Crie um banco gratuito no [Neon](https://neon.tech) e copie a *connection string*.
-2. Importe o repositório na [Vercel](https://vercel.com/new).
-3. Em **Environment Variables**, cadastre:
+Em qualquer servidor com Node.js 20+ e PostgreSQL:
 
-   | Variável | Valor |
-   |---|---|
-   | `DATABASE_URL` | connection string do Neon |
-   | `JWT_SECRET` | texto longo e aleatório |
-   | `CRON_SECRET` | outro texto aleatório |
-   | `DEMO_MODE` | `true` para a demonstração pública |
-   | `ADMIN_PASSWORD` | senha do usuário `admin` |
+```bash
+npm ci
+npm run db:setup     # cria as tabelas e o usuário admin
+npm run build
+npm start            # porta 3000 (use PORT=8080 npm start para mudar)
+```
 
-4. Faça o deploy. O script `vercel-build` aplica as migrations e o seed automaticamente.
-
-Com `DEMO_MODE=true`, um **Vercel Cron** diário (`vercel.json`) restaura o cardápio e gera pedidos recentes, para a demonstração estar sempre limpa e com o dashboard atualizado. **Não ative em uma instalação com dados reais.**
+Antes, configure o `.env` com o `DATABASE_URL` do banco de produção, um `JWT_SECRET` forte, uma `ADMIN_PASSWORD` própria e **`DEMO_MODE=false`** se for usar com dados reais.
 
 ## 📱 Mobile
 

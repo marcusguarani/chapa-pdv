@@ -1,15 +1,16 @@
 import { z } from 'zod';
+import { REGEX_NOME } from './mascaras';
 
 export const categoriaSchema = z.object({
-  nome: z.string().trim().min(2, 'mínimo de 2 caracteres').max(60),
+  nome: z.string().trim().min(2, 'mínimo de 2 caracteres').max(60).regex(REGEX_NOME, 'use apenas letras'),
   icone: z.string().trim().min(1).max(8).default('🍔'),
   ordem: z.coerce.number().int().min(0).default(0),
   ativo: z.boolean().default(true),
 });
 
 export const produtoSchema = z.object({
-  nome: z.string().trim().min(2, 'mínimo de 2 caracteres').max(120),
-  descricao: z.string().trim().max(500).default(''),
+  nome: z.string().trim().min(2, 'mínimo de 2 caracteres').max(120).regex(REGEX_NOME, 'use apenas letras'),
+  descricao: z.string().trim().min(3, 'informe a descrição').max(500),
   preco: z.coerce.number().positive('o preço deve ser maior que zero').max(99999),
   imagemUrl: z
     .string()

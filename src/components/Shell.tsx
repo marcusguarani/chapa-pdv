@@ -7,6 +7,7 @@ import styled from 'styled-components';
 import useSWR from 'swr';
 import { FiBox, FiGrid, FiLogOut, FiMonitor, FiClipboard } from 'react-icons/fi';
 import { Logo } from './marca/Logo';
+import { Rodape } from './Rodape';
 import { api } from '@/lib/fetcher';
 import type { Sessao } from '@/lib/session';
 
@@ -104,7 +105,12 @@ const Usuario = styled.div`
 const Principal = styled.div`
   margin-left: ${LARGURA}px;
   min-height: 100vh;
-  ${({ theme }) => theme.bp.mobile} { margin-left: 0; }
+  display: flex;
+  flex-direction: column;
+
+  > main { flex: 1; min-width: 0; }
+
+  ${({ theme }) => theme.bp.mobile} { margin-left: 0; padding-bottom: 64px; }
 `;
 
 const FaixaDemo = styled.div`
@@ -189,7 +195,8 @@ export function Shell({ sessao, children }: { sessao: Sessao; children: React.Re
             <strong>Modo demonstração</strong> — fique à vontade para criar pedidos e produtos.
           </FaixaDemo>
         )}
-        {children}
+        <main>{children}</main>
+        <Rodape />
       </Principal>
     </SessaoCtx.Provider>
   );

@@ -23,8 +23,8 @@ const Layout = styled.div`
 const Catalogo = styled.div`
   padding: 24px 28px 40px;
   min-width: 0;
-  ${({ theme }) => theme.bp.tablet} { padding-bottom: 110px; }
-  ${({ theme }) => theme.bp.mobile} { padding: 16px 12px 150px; }
+  ${({ theme }) => theme.bp.tablet} { padding-bottom: 96px; }
+  ${({ theme }) => theme.bp.mobile} { padding: 16px 12px 88px; }
 
   .topo { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; }
   h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; flex: 1; }

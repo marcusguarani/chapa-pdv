@@ -21,11 +21,11 @@
 |---|---|
 | **Caixa (PDV)** | Grade de produtos com busca (atalho <kbd>/</kbd>) e filtro por categoria; carrinho com quantidade e observação por item; pedidos de **balcão**, **mesa** e **delivery**; PIX, dinheiro (com cálculo de troco), crédito e débito; desconto e taxa de entrega |
 | **Delivery** | Busca de clientes pelo telefone com autocompletar; endereço, bairro e referência salvos para os próximos pedidos |
-| **Pedidos / cozinha** | Quadro em colunas (Recebido → Preparando → Pronto → Em entrega) com atualização automática, alerta de pedido atrasado, cancelamento e histórico com filtros |
+| **Pedidos / cozinha** | Quadro estilo Trello (Recebido → Preparando → Pronto → Em entrega): **arraste os cards entre as colunas** ou avance pelo botão, com atualização automática, alerta de pedido atrasado, cancelamento e histórico com filtros |
 | **Comanda** | Cupom pronto para impressora térmica de **80mm**, com itens, observações, pagamento e dados de entrega |
-| **Produtos** | Cadastro de produtos e categorias, preço, imagem opcional, destaque “mais pedido” e disponibilidade no caixa |
+| **Produtos** | Cadastro de produtos e categorias com paginação, campos obrigatórios, nome só com letras, preço com máscara de moeda, imagem opcional, destaque “mais pedido” e disponibilidade no caixa |
 | **Dashboard** | Faturamento, pedidos, ticket médio e cancelamentos com comparação ao período anterior; vendas por dia e por horário; mais vendidos; formas de pagamento e canais de venda |
-| **Acesso** | Login com sessão JWT em cookie *httpOnly*, perfis **Admin**, **Operador** e **Demo** com permissões diferentes |
+| **Acesso** | Login com opção de mostrar a senha, sessão JWT em cookie *httpOnly*, perfis **Admin**, **Operador** e **Demo** com permissões diferentes |
 | **Responsivo** | Funciona em desktop, tablet (carrinho vira gaveta) e celular (menu inferior) |
 
 <p align="center">
@@ -63,6 +63,7 @@ Decisões que valem destacar:
 - **Histórico preservado** — o item do pedido guarda nome e preço do momento da venda; produto já vendido é desativado em vez de excluído.
 - **Fuso horário** — relatórios agrupam por dia/hora em `America/Sao_Paulo`, independente do fuso do servidor.
 - **Validação nas duas pontas** com Zod (formulários e API).
+- **Arrastar e soltar** com [dnd-kit](https://dndkit.com), funcionando com mouse, toque e teclado; a mudança de status é otimista e desfeita se a API recusar.
 
 ## 🚀 Rodando localmente
 
@@ -76,7 +77,7 @@ npm install
 docker compose up -d
 
 # 3. Configure o ambiente
-cp .env.example .env
+cp .env.example .env          # no Windows (cmd/PowerShell): copy .env.example .env
 
 # 4. Crie as tabelas e os dados de exemplo
 npm run db:setup
@@ -121,9 +122,6 @@ Antes, configure o `.env` com o `DATABASE_URL` do banco de produção, um `JWT_S
 
 <p align="center"><img src="./docs/mobile.png" width="280" alt="Versão mobile"/></p>
 
-## 🙏 Créditos
-
-Inspirado no projeto [PDV-Hamburgueria](https://github.com/Tiago-Silva/PDV-Hamburgueria), de [Tiago Silva](https://github.com/Tiago-Silva) (MIT). Esta versão foi reescrita como aplicação web full-stack, com backend, banco de dados e novos módulos.
 
 ## 📄 Licença
 

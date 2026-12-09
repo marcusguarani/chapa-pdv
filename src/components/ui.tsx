@@ -60,10 +60,9 @@ export const BotaoIcone = styled.button<{ $ativo?: boolean }>`
 /* ---------- Layout ---------- */
 
 export const Pagina = styled.div`
-  padding: 28px 32px 40px;
-  max-width: 1440px;
-  margin: 0 auto;
-  ${({ theme }) => theme.bp.mobile} { padding: 18px 14px 96px; }
+  padding: 28px 32px 32px;
+  width: 100%;
+  ${({ theme }) => theme.bp.mobile} { padding: 18px 14px 24px; }
 `;
 
 const CabecalhoWrap = styled.header`
@@ -126,6 +125,7 @@ const campoBase = css`
     box-shadow: 0 0 0 3px ${({ theme }) => theme.cores.primariaClara};
   }
   &::placeholder { color: ${({ theme }) => theme.cores.textoClaro}; }
+  &[aria-invalid='true'] { border-color: ${({ theme }) => theme.cores.perigo}; }
 `;
 
 export const Entrada = styled.input`${campoBase}`;
@@ -140,6 +140,7 @@ const CampoWrap = styled.label`
   font-weight: 550;
 
   span.erro { color: ${({ theme }) => theme.cores.perigo}; font-weight: 500; font-size: 12px; }
+  .rotulo .req { color: ${({ theme }) => theme.cores.perigo}; margin-left: 2px; }
   span.dica { color: ${({ theme }) => theme.cores.textoSuave}; font-weight: 400; font-size: 12px; }
 `;
 
@@ -147,18 +148,27 @@ export function Campo({
   rotulo,
   erro,
   dica,
+  obrigatorio,
   children,
   style,
 }: {
   rotulo: string;
   erro?: string;
   dica?: string;
+  obrigatorio?: boolean;
   children: React.ReactNode;
   style?: React.CSSProperties;
 }) {
   return (
     <CampoWrap style={style}>
-      {rotulo}
+      <span className="rotulo">
+        {rotulo}
+        {obrigatorio && (
+          <span className="req" aria-hidden>
+            *
+          </span>
+        )}
+      </span>
       {children}
       {erro ? <span className="erro">{erro}</span> : dica ? <span className="dica">{dica}</span> : null}
     </CampoWrap>
@@ -346,16 +356,21 @@ export function Modal({
   rodape?: React.ReactNode;
   largura?: number;
 }) {
+  // Trava a rolagem da página enquanto o modal está aberto
   useEffect(() => {
     if (!aberto) return;
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && aoFechar();
-    window.addEventListener('keydown', esc);
-    return () => window.removeEventListener('keydown', esc);
-  }, [aberto, aoFechar]);
+    const anterior = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = anterior;
+    };
+  }, [aberto]);
 
+  // Fecha somente pelo X ou pelos botões do rodapé — clicar fora não fecha,
+  // para não perder um pedido ou um formulário preenchido por engano.
   if (!aberto) return null;
   return (
-    <Fundo onMouseDown={(e) => e.target === e.currentTarget && aoFechar()}>
+    <Fundo>
       <Janela $largura={largura} role="dialog" aria-modal="true" aria-label={titulo}>
         <header>
           <h3>{titulo}</h3>

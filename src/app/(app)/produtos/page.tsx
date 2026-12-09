@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import styled from 'styled-components';
 import useSWR from 'swr';
 import { FiEdit2, FiPlus, FiSearch, FiTrash2 } from 'react-icons/fi';
@@ -21,6 +21,7 @@ import {
   Vazio,
 } from '@/components/ui';
 import { ImagemProduto } from '@/components/ImagemProduto';
+import { Paginacao } from '@/components/Paginacao';
 import { FormProduto, ProdutoEnvio } from '@/components/produtos/FormProduto';
 import { FormCategoria } from '@/components/produtos/FormCategoria';
 import { useSessao } from '@/components/Shell';
@@ -71,6 +72,8 @@ export default function ProdutosPage() {
   const [filtroCat, setFiltroCat] = useState('');
   const [editProduto, setEditProduto] = useState<ProdutoDTO | null | undefined>(undefined);
   const [editCategoria, setEditCategoria] = useState<CategoriaDTO | null | undefined>(undefined);
+  const [pagina, setPagina] = useState(1);
+  const [porPagina, setPorPagina] = useState(10);
 
   const { data: produtos, isLoading, mutate } = useSWR<ProdutoDTO[]>('/api/produtos');
   const { data: categorias, mutate: mutarCategorias } = useSWR<CategoriaDTO[]>('/api/categorias');
@@ -81,6 +84,15 @@ export default function ProdutosPage() {
       (p) => (!filtroCat || p.categoriaId === Number(filtroCat)) && (!t || p.nome.toLowerCase().includes(t)),
     );
   }, [produtos, busca, filtroCat]);
+
+  // Volta para a 1ª página ao filtrar; e não deixa ficar numa página que sumiu
+  useEffect(() => setPagina(1), [busca, filtroCat, porPagina]);
+  const totalPaginas = Math.max(1, Math.ceil(visiveis.length / porPagina));
+  useEffect(() => {
+    if (pagina > totalPaginas) setPagina(totalPaginas);
+  }, [pagina, totalPaginas]);
+
+  const daPagina = visiveis.slice((pagina - 1) * porPagina, pagina * porPagina);
 
   const salvarProduto = async (dados: ProdutoEnvio) => {
     try {
@@ -211,7 +223,7 @@ export default function ProdutosPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {visiveis.map((p) => {
+                    {daPagina.map((p) => {
                       const Linha = p.ativo ? 'tr' : Inativo;
                       return (
                         <Linha key={p.id}>
@@ -266,6 +278,15 @@ export default function ProdutosPage() {
                   </tbody>
                 </Tabela>
               </Rolavel>
+            )}
+            {visiveis.length > 0 && (
+              <Paginacao
+                pagina={pagina}
+                porPagina={porPagina}
+                total={visiveis.length}
+                aoMudarPagina={setPagina}
+                aoMudarPorPagina={setPorPagina}
+              />
             )}
           </Cartao>
         </>

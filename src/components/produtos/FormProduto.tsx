@@ -7,16 +7,27 @@ import { z } from 'zod';
 import styled from 'styled-components';
 import { AreaTexto, Botao, Campo, Entrada, Grade, Interruptor, Modal, Selecao } from '../ui';
 import { ImagemProduto } from '../ImagemProduto';
+import { REGEX_NOME, filtrarNome, mascararMoeda, moedaParaNumero, numeroParaMoeda } from '@/lib/mascaras';
 import type { CategoriaDTO, ProdutoDTO } from '@/lib/tipos';
 
 const schema = z.object({
-  nome: z.string().trim().min(2, 'Mínimo de 2 caracteres'),
-  descricao: z.string().trim().max(500, 'Máximo de 500 caracteres'),
-  preco: z
+  nome: z
     .string()
     .trim()
+    .min(1, 'Informe o nome do produto')
+    .min(2, 'Mínimo de 2 caracteres')
+    .max(120, 'Máximo de 120 caracteres')
+    .regex(REGEX_NOME, 'Use apenas letras'),
+  descricao: z
+    .string()
+    .trim()
+    .min(1, 'Informe a descrição')
+    .min(3, 'Mínimo de 3 caracteres')
+    .max(500, 'Máximo de 500 caracteres'),
+  preco: z
+    .string()
     .min(1, 'Informe o preço')
-    .refine((v) => Number(v.replace(',', '.')) > 0, 'Preço inválido'),
+    .refine((v) => moedaParaNumero(v) > 0, 'O preço deve ser maior que zero'),
   categoriaId: z.string().min(1, 'Selecione uma categoria'),
   imagemUrl: z.string().trim().url('URL inválida').or(z.literal('')),
   ativo: z.boolean(),
@@ -42,12 +53,32 @@ const Preview = styled.div`
   .img { border-radius: 10px; overflow: hidden; border: 1px solid ${({ theme }) => theme.cores.borda}; }
 `;
 
+const CampoPreco = styled.div`
+  position: relative;
+  span {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: ${({ theme }) => theme.cores.textoSuave};
+    font-weight: 600;
+    pointer-events: none;
+  }
+  input { padding-left: 38px; text-align: right; font-variant-numeric: tabular-nums; }
+`;
+
 const LinhaSwitch = styled.label`
   display: flex;
   align-items: center;
   gap: 10px;
   font-weight: 550;
   span small { display: block; font-weight: 400; color: ${({ theme }) => theme.cores.textoSuave}; font-size: 12px; }
+`;
+
+const Legenda = styled.p`
+  font-size: 12px;
+  color: ${({ theme }) => theme.cores.textoSuave};
+  span { color: ${({ theme }) => theme.cores.perigo}; }
 `;
 
 export function FormProduto({
@@ -70,14 +101,14 @@ export function FormProduto({
     watch,
     control,
     formState: { errors, isSubmitting },
-  } = useForm<Dados>({ resolver: zodResolver(schema) });
+  } = useForm<Dados>({ resolver: zodResolver(schema), mode: 'onTouched' });
 
   useEffect(() => {
     if (!aberto) return;
     reset({
       nome: produto?.nome ?? '',
       descricao: produto?.descricao ?? '',
-      preco: produto ? produto.preco.toFixed(2).replace('.', ',') : '',
+      preco: produto ? numeroParaMoeda(produto.preco) : '',
       categoriaId: produto ? String(produto.categoriaId) : '',
       imagemUrl: produto?.imagemUrl ?? '',
       ativo: produto?.ativo ?? true,
@@ -92,7 +123,9 @@ export function FormProduto({
   const enviar = (d: Dados) =>
     aoSalvar({
       ...d,
-      preco: Number(d.preco.replace(',', '.')),
+      nome: d.nome.trim(),
+      descricao: d.descricao.trim(),
+      preco: moedaParaNumero(d.preco),
       categoriaId: Number(d.categoriaId),
       imagemUrl: d.imagemUrl || null,
     });
@@ -114,19 +147,58 @@ export function FormProduto({
         </>
       }
     >
-      <form id="form-produto" onSubmit={handleSubmit(enviar)} style={{ display: 'flex', flexDirection: 'column', gap: 14 }} noValidate>
-        <Campo rotulo="Nome" erro={errors.nome?.message}>
-          <Entrada {...register('nome')} placeholder="Ex.: Smash Clássico" autoFocus />
+      <form
+        id="form-produto"
+        onSubmit={handleSubmit(enviar)}
+        style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
+        noValidate
+      >
+        <Campo rotulo="Nome" obrigatorio erro={errors.nome?.message}>
+          <Controller
+            control={control}
+            name="nome"
+            render={({ field }) => (
+              <Entrada
+                {...field}
+                onChange={(e) => field.onChange(filtrarNome(e.target.value))}
+                placeholder="Ex.: Smash Clássico"
+                maxLength={120}
+                aria-invalid={!!errors.nome}
+                autoFocus
+              />
+            )}
+          />
         </Campo>
-        <Campo rotulo="Descrição" erro={errors.descricao?.message}>
-          <AreaTexto {...register('descricao')} placeholder="Ingredientes, tamanho…" rows={2} />
+        <Campo rotulo="Descrição" obrigatorio erro={errors.descricao?.message}>
+          <AreaTexto
+            {...register('descricao')}
+            placeholder="Ingredientes, tamanho…"
+            rows={2}
+            maxLength={500}
+            aria-invalid={!!errors.descricao}
+          />
         </Campo>
         <Grade>
-          <Campo rotulo="Preço (R$)" erro={errors.preco?.message}>
-            <Entrada {...register('preco')} inputMode="decimal" placeholder="0,00" />
+          <Campo rotulo="Preço" obrigatorio erro={errors.preco?.message}>
+            <Controller
+              control={control}
+              name="preco"
+              render={({ field }) => (
+                <CampoPreco>
+                  <span>R$</span>
+                  <Entrada
+                    {...field}
+                    onChange={(e) => field.onChange(mascararMoeda(e.target.value))}
+                    inputMode="numeric"
+                    placeholder="0,00"
+                    aria-invalid={!!errors.preco}
+                  />
+                </CampoPreco>
+              )}
+            />
           </Campo>
-          <Campo rotulo="Categoria" erro={errors.categoriaId?.message}>
-            <Selecao {...register('categoriaId')}>
+          <Campo rotulo="Categoria" obrigatorio erro={errors.categoriaId?.message}>
+            <Selecao {...register('categoriaId')} aria-invalid={!!errors.categoriaId}>
               <option value="">Selecione</option>
               {categorias.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -141,7 +213,7 @@ export function FormProduto({
             <ImagemProduto url={url} icone={icone} semente={produto?.id ?? 1} altura={96} />
           </div>
           <Campo rotulo="URL da imagem (opcional)" erro={errors.imagemUrl?.message} dica="Sem imagem, o ícone da categoria é usado">
-            <Entrada {...register('imagemUrl')} placeholder="https://…" />
+            <Entrada {...register('imagemUrl')} placeholder="https://…" aria-invalid={!!errors.imagemUrl} />
           </Campo>
         </Preview>
         <Grade>
@@ -172,6 +244,9 @@ export function FormProduto({
             )}
           />
         </Grade>
+        <Legenda>
+          <span>*</span> Campos obrigatórios
+        </Legenda>
       </form>
     </Modal>
   );

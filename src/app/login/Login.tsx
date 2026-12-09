@@ -7,7 +7,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import styled from 'styled-components';
-import { FiBarChart2, FiMonitor, FiPrinter, FiTruck, FiPlayCircle } from 'react-icons/fi';
+import { FiBarChart2, FiEye, FiEyeOff, FiMonitor, FiPrinter, FiTruck, FiPlayCircle, FiUser } from 'react-icons/fi';
 import { Botao, Campo, Entrada } from '@/components/ui';
 import { Logo } from '@/components/marca/Logo';
 import { api } from '@/lib/fetcher';
@@ -17,6 +17,26 @@ const schema = z.object({
   senha: z.string().min(1, 'Informe a senha'),
 });
 type Dados = z.infer<typeof schema>;
+
+const CampoComIcone = styled.div`
+  position: relative;
+  input { padding-right: 44px; }
+  button, .icone {
+    position: absolute;
+    right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    color: ${({ theme }) => theme.cores.textoSuave};
+  }
+  button:hover { color: ${({ theme }) => theme.cores.texto}; background: ${({ theme }) => theme.cores.fundo}; }
+`;
 
 const Tela = styled.main`
   min-height: 100vh;
@@ -88,6 +108,7 @@ function ConteudoLogin({ demo }: { demo: boolean }) {
   const params = useSearchParams();
   const [erro, setErro] = useState(params.get('expirou') ? 'Sua sessão expirou. Entre novamente.' : '');
   const [entrandoDemo, setEntrandoDemo] = useState(false);
+  const [verSenha, setVerSenha] = useState(false);
 
   const {
     register,
@@ -148,10 +169,30 @@ function ConteudoLogin({ demo }: { demo: boolean }) {
           {erro && <div className="erro">{erro}</div>}
 
           <Campo rotulo="Login" erro={errors.login?.message}>
-            <Entrada autoComplete="username" placeholder="seu.login" {...register('login')} />
+            <CampoComIcone>
+              <Entrada autoComplete="username" placeholder="seu.login" {...register('login')} />
+              <span className="icone" aria-hidden>
+                <FiUser />
+              </span>
+            </CampoComIcone>
           </Campo>
           <Campo rotulo="Senha" erro={errors.senha?.message}>
-            <Entrada type="password" autoComplete="current-password" placeholder="••••••••" {...register('senha')} />
+            <CampoComIcone>
+              <Entrada
+                type={verSenha ? 'text' : 'password'}
+                autoComplete="current-password"
+                placeholder="••••••••"
+                {...register('senha')}
+              />
+              <button
+                type="button"
+                onClick={() => setVerSenha((v) => !v)}
+                aria-label={verSenha ? 'Ocultar senha' : 'Mostrar senha'}
+                title={verSenha ? 'Ocultar senha' : 'Mostrar senha'}
+              >
+                {verSenha ? <FiEyeOff /> : <FiEye />}
+              </button>
+            </CampoComIcone>
           </Campo>
 
           <Botao type="submit" $tamanho="g" $bloco disabled={isSubmitting || entrandoDemo}>

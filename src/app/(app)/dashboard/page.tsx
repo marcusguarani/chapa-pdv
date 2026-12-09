@@ -136,7 +136,7 @@ export default function DashboardPage() {
           {data.emAndamento > 0 && (
             <Andamento href="/pedidos">
               <FiClipboard />
-              <strong>{data.emAndamento}</strong> pedidos em andamento na cozinha
+              <strong>{data.emAndamento}</strong> {data.emAndamento === 1 ? 'pedido em andamento' : 'pedidos em andamento'} na cozinha
               <span>Ver fila →</span>
             </Andamento>
           )}

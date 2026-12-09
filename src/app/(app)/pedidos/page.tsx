@@ -1,7 +1,20 @@
 'use client';
 
 import { useState } from 'react';
-import styled from 'styled-components';
+import styled, { css } from 'styled-components';
+import {
+  DndContext,
+  DragEndEvent,
+  DragOverlay,
+  DragStartEvent,
+  KeyboardSensor,
+  PointerSensor,
+  TouchSensor,
+  useDraggable,
+  useDroppable,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core';
 import useSWR from 'swr';
 import { FiSearch } from 'react-icons/fi';
 import { Aba, Abas, Cabecalho, Carregando, Entrada, Pagina, Selecao, Vazio } from '@/components/ui';
@@ -44,14 +57,22 @@ const Quadro = styled.div`
   ${({ theme }) => theme.bp.mobile} { grid-template-columns: 1fr; }
 `;
 
-const Coluna = styled.section<{ $cor: string }>`
+const ColunaWrap = styled.section<{ $cor: string; $sobre: boolean; $bloqueada: boolean }>`
   background: #eceef1;
   border-radius: 14px;
   padding: 10px;
-  min-height: 200px;
+  min-height: 260px;
   display: flex;
   flex-direction: column;
   gap: 10px;
+  border: 2px dashed transparent;
+  transition: background 0.15s, border-color 0.15s;
+
+  ${({ $sobre, $bloqueada, $cor }) =>
+    $sobre &&
+    ($bloqueada
+      ? css`background: #fde8e8; border-color: #f5a3a3;`
+      : css`background: #fff4ea; border-color: ${$cor};`)}
 
   h2 {
     display: flex; align-items: center; justify-content: space-between;
@@ -63,6 +84,57 @@ const Coluna = styled.section<{ $cor: string }>`
   }
   .vazio { text-align: center; color: ${({ theme }) => theme.cores.textoClaro}; font-size: 13px; padding: 24px 0; }
 `;
+
+const Arrastavel = styled.div<{ $arrastando: boolean }>`
+  cursor: grab;
+  touch-action: manipulation;
+  opacity: ${({ $arrastando }) => ($arrastando ? 0.35 : 1)};
+  &:active { cursor: grabbing; }
+`;
+
+const Fantasma = styled.div`
+  transform: rotate(3deg);
+  box-shadow: 0 18px 40px rgba(16, 24, 40, 0.28);
+  border-radius: 12px;
+  cursor: grabbing;
+`;
+
+const Dica = styled.p`
+  color: ${({ theme }) => theme.cores.textoSuave};
+  font-size: 12.5px;
+  margin: -8px 0 14px;
+  ${({ theme }) => theme.bp.mobile} { display: none; }
+`;
+
+/** Pedido que pode ir para a coluna? Só delivery sai para entrega. */
+const podeIrPara = (p: PedidoDTO, status: StatusPedido) => status !== 'EM_ENTREGA' || p.tipo === 'DELIVERY';
+
+function Coluna({
+  status,
+  arrastado,
+  children,
+}: {
+  status: StatusPedido;
+  arrastado: PedidoDTO | null;
+  children: React.ReactNode;
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id: status });
+  const bloqueada = !!arrastado && !podeIrPara(arrastado, status);
+  return (
+    <ColunaWrap ref={setNodeRef} $cor={STATUS[status].cor} $sobre={isOver && arrastado?.status !== status} $bloqueada={bloqueada}>
+      {children}
+    </ColunaWrap>
+  );
+}
+
+function CardArrastavel({ pedido, aoMudarStatus }: { pedido: PedidoDTO; aoMudarStatus: (s: StatusPedido) => Promise<void> }) {
+  const { setNodeRef, listeners, attributes, isDragging } = useDraggable({ id: pedido.id, data: { pedido } });
+  return (
+    <Arrastavel ref={setNodeRef} {...listeners} {...attributes} $arrastando={isDragging} aria-roledescription="pedido arrastável">
+      <CardPedido pedido={pedido} aoMudarStatus={aoMudarStatus} />
+    </Arrastavel>
+  );
+}
 
 const Lista = styled.div`
   display: grid;
@@ -85,6 +157,29 @@ export default function PedidosPage() {
   });
 
   const totalAtivos = STATUS_ATIVOS.reduce((n, s) => n + (resumo?.[s] ?? 0), 0);
+
+  // Arrastar e soltar (estilo Trello): o mouse precisa andar 6px para começar,
+  // assim os botões do card continuam clicáveis; no toque, segurar 200ms.
+  const sensores = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }),
+    useSensor(KeyboardSensor),
+  );
+  const [arrastado, setArrastado] = useState<PedidoDTO | null>(null);
+
+  const aoIniciarArraste = (e: DragStartEvent) => setArrastado((e.active.data.current?.pedido as PedidoDTO) ?? null);
+
+  const aoSoltar = (e: DragEndEvent) => {
+    const pedido = e.active.data.current?.pedido as PedidoDTO | undefined;
+    setArrastado(null);
+    const destino = e.over?.id as StatusPedido | undefined;
+    if (!pedido || !destino || destino === pedido.status) return;
+    if (!podeIrPara(pedido, destino)) {
+      toast.erro('Só pedidos de delivery podem ir para "Em entrega"');
+      return;
+    }
+    mudarStatus(pedido, destino);
+  };
 
   const mudarStatus = async (pedido: PedidoDTO, status: StatusPedido) => {
     // Atualização otimista: o card já muda de coluna antes da resposta
@@ -141,24 +236,41 @@ export default function PedidosPage() {
       {isLoading && !pedidos ? (
         <Carregando />
       ) : filtro === 'ATIVOS' ? (
-        <Quadro>
-          {STATUS_ATIVOS.map((s) => {
-            const daColuna = (pedidos ?? []).filter((p) => p.status === s);
-            return (
-              <Coluna key={s} $cor={STATUS[s].cor}>
-                <h2>
-                  <span>{STATUS[s].label}</span>
-                  <em>{daColuna.length}</em>
-                </h2>
-                {daColuna.length === 0 ? (
-                  <div className="vazio">Nenhum pedido</div>
-                ) : (
-                  daColuna.map((p) => <CardPedido key={p.id} pedido={p} aoMudarStatus={(st) => mudarStatus(p, st)} />)
-                )}
-              </Coluna>
-            );
-          })}
-        </Quadro>
+        <DndContext
+          sensors={sensores}
+          onDragStart={aoIniciarArraste}
+          onDragEnd={aoSoltar}
+          onDragCancel={() => setArrastado(null)}
+        >
+          <Dica>Arraste os cards entre as colunas ou use o botão de cada pedido para avançar.</Dica>
+          <Quadro>
+            {STATUS_ATIVOS.map((s) => {
+              const daColuna = (pedidos ?? []).filter((p) => p.status === s);
+              return (
+                <Coluna key={s} status={s} arrastado={arrastado}>
+                  <h2>
+                    <span>{STATUS[s].label}</span>
+                    <em>{daColuna.length}</em>
+                  </h2>
+                  {daColuna.length === 0 ? (
+                    <div className="vazio">Nenhum pedido</div>
+                  ) : (
+                    daColuna.map((p) => (
+                      <CardArrastavel key={p.id} pedido={p} aoMudarStatus={(st) => mudarStatus(p, st)} />
+                    ))
+                  )}
+                </Coluna>
+              );
+            })}
+          </Quadro>
+          <DragOverlay dropAnimation={{ duration: 180, easing: 'ease-out' }}>
+            {arrastado && (
+              <Fantasma>
+                <CardPedido pedido={arrastado} aoMudarStatus={async () => {}} />
+              </Fantasma>
+            )}
+          </DragOverlay>
+        </DndContext>
       ) : !pedidos?.length ? (
         <Vazio icone="🧾" titulo="Nenhum pedido encontrado" texto="Ajuste os filtros ou o período." />
       ) : (

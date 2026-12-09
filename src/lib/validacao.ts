@@ -29,14 +29,14 @@ export const novoPedidoSchema = z
     tipo: z.enum(['BALCAO', 'MESA', 'DELIVERY']),
     pagamento: z.enum(['PIX', 'DINHEIRO', 'CREDITO', 'DEBITO']),
     mesa: z.coerce.number().int().min(1).max(99).nullish(),
-    nomeCliente: z.string().trim().max(120).nullish(),
+    nomeCliente: z.string().trim().max(120).regex(REGEX_NOME, 'nome do cliente: use apenas letras').or(z.literal('')).nullish(),
     observacao: z.string().trim().max(500).nullish(),
     desconto: z.coerce.number().min(0).default(0),
     taxaEntrega: z.coerce.number().min(0).default(0),
     trocoPara: z.coerce.number().min(0).nullish(),
     cliente: z
       .object({
-        nome: z.string().trim().min(2, 'informe o nome do cliente'),
+        nome: z.string().trim().min(2, 'informe o nome do cliente').regex(REGEX_NOME, 'nome do cliente: use apenas letras'),
         telefone: z.string().trim().min(8, 'telefone inválido'),
         endereco: z.string().trim().min(3, 'informe o endereço'),
         bairro: z.string().trim().nullish(),

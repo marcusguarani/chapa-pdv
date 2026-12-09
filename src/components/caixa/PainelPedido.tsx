@@ -7,6 +7,8 @@ import { shallowEqual } from 'react-redux';
 import { FiMinus, FiPlus, FiTrash2, FiShoppingBag, FiX, FiEdit3 } from 'react-icons/fi';
 import { AreaTexto, Botao, BotaoIcone, Campo, Entrada, Grade, Selecao } from '../ui';
 import { useToast } from '../Toast';
+import { EntradaMoeda } from '../EntradaMoeda';
+import { filtrarNome, moedaParaNumero, numeroParaMoeda } from '@/lib/mascaras';
 import { carrinho, selecionarTotais, useAppDispatch, useAppSelector } from '@/store/carrinho';
 import { PAGAMENTOS, TAXA_ENTREGA_PADRAO, TIPOS, TOTAL_MESAS } from '@/lib/constantes';
 import { brl } from '@/lib/formato';
@@ -191,7 +193,7 @@ export function PainelPedido({
   const [nomeCliente, setNomeCliente] = useState('');
   const [cliente, setCliente] = useState(clienteVazio);
   const [mostrarSugestoes, setMostrarSugestoes] = useState(false);
-  const [taxaEntrega, setTaxaEntrega] = useState(String(TAXA_ENTREGA_PADRAO));
+  const [taxaEntrega, setTaxaEntrega] = useState(numeroParaMoeda(TAXA_ENTREGA_PADRAO));
   const [desconto, setDesconto] = useState('');
   const [pagamento, setPagamento] = useState<FormaPagamento>('PIX');
   const [trocoPara, setTrocoPara] = useState('');
@@ -204,10 +206,10 @@ export function PainelPedido({
     tipo === 'DELIVERY' && digitosTel.length >= 4 && mostrarSugestoes ? `/api/clientes?busca=${digitosTel}` : null,
   );
 
-  const valorTaxa = tipo === 'DELIVERY' ? Number(taxaEntrega.replace(',', '.')) || 0 : 0;
-  const valorDesconto = Math.min(Number(desconto.replace(',', '.')) || 0, subtotal);
+  const valorTaxa = tipo === 'DELIVERY' ? moedaParaNumero(taxaEntrega) : 0;
+  const valorDesconto = Math.min(moedaParaNumero(desconto), subtotal);
   const total = Math.max(0, subtotal + valorTaxa - valorDesconto);
-  const valorTroco = Number(trocoPara.replace(',', '.')) || 0;
+  const valorTroco = moedaParaNumero(trocoPara);
 
   const limparTudo = () => {
     dispatch(carrinho.limpar());
@@ -233,7 +235,7 @@ export function PainelPedido({
 
   const finalizar = async () => {
     if (tipo === 'MESA' && !mesa) return toast.erro('Selecione a mesa');
-    if (tipo === 'DELIVERY' && (!cliente.nome || digitosTel.length < 10 || !cliente.endereco)) {
+    if (tipo === 'DELIVERY' && (cliente.nome.trim().length < 2 || digitosTel.length < 10 || !cliente.endereco.trim())) {
       return toast.erro('Preencha nome, telefone e endereço da entrega');
     }
     if (pagamento === 'DINHEIRO' && valorTroco && valorTroco < total) {
@@ -248,8 +250,8 @@ export function PainelPedido({
           tipo,
           pagamento,
           mesa: tipo === 'MESA' ? Number(mesa) : null,
-          nomeCliente: tipo !== 'DELIVERY' ? nomeCliente || null : null,
-          cliente: tipo === 'DELIVERY' ? cliente : null,
+          nomeCliente: tipo !== 'DELIVERY' ? nomeCliente.trim() || null : null,
+          cliente: tipo === 'DELIVERY' ? { ...cliente, nome: cliente.nome.trim() } : null,
           taxaEntrega: valorTaxa,
           desconto: valorDesconto,
           trocoPara: pagamento === 'DINHEIRO' && valorTroco ? valorTroco : null,
@@ -287,7 +289,7 @@ export function PainelPedido({
       <Rolagem>
         {tipo === 'BALCAO' && (
           <Campo rotulo="Nome do cliente (opcional)">
-            <Entrada value={nomeCliente} onChange={(e) => setNomeCliente(e.target.value)} placeholder="Para chamar no balcão" />
+            <Entrada value={nomeCliente} onChange={(e) => setNomeCliente(filtrarNome(e.target.value))} maxLength={120} placeholder="Para chamar no balcão" />
           </Campo>
         )}
 
@@ -304,7 +306,7 @@ export function PainelPedido({
               </Selecao>
             </Campo>
             <Campo rotulo="Cliente (opcional)">
-              <Entrada value={nomeCliente} onChange={(e) => setNomeCliente(e.target.value)} placeholder="Nome" />
+              <Entrada value={nomeCliente} onChange={(e) => setNomeCliente(filtrarNome(e.target.value))} maxLength={120} placeholder="Nome" />
             </Campo>
           </Grade>
         )}
@@ -336,7 +338,8 @@ export function PainelPedido({
               </Sugestoes>
             )}
             <Campo rotulo="Nome">
-              <Entrada value={cliente.nome} onChange={(e) => setCliente({ ...cliente, nome: e.target.value })} />
+              <Entrada value={cliente.nome} onChange={(e) => setCliente({ ...cliente, nome: filtrarNome(e.target.value) })}
+                maxLength={120} />
             </Campo>
             <Campo rotulo="Endereço">
               <Entrada
@@ -350,7 +353,7 @@ export function PainelPedido({
                 <Entrada value={cliente.bairro} onChange={(e) => setCliente({ ...cliente, bairro: e.target.value })} />
               </Campo>
               <Campo rotulo="Taxa de entrega">
-                <Entrada inputMode="decimal" value={taxaEntrega} onChange={(e) => setTaxaEntrega(e.target.value)} />
+                <EntradaMoeda value={taxaEntrega} onChange={setTaxaEntrega} />
               </Campo>
             </Grade>
             <Campo rotulo="Referência">
@@ -433,15 +436,15 @@ export function PainelPedido({
                 ))}
               </Pagamentos>
               <Grade>
-                <Campo rotulo="Desconto (R$)">
-                  <Entrada inputMode="decimal" placeholder="0,00" value={desconto} onChange={(e) => setDesconto(e.target.value)} />
+                <Campo rotulo="Desconto">
+                  <EntradaMoeda value={desconto} onChange={setDesconto} />
                 </Campo>
                 {pagamento === 'DINHEIRO' && (
                   <Campo
                     rotulo="Troco para"
                     dica={valorTroco >= total && valorTroco ? `Levar ${brl(valorTroco - total)}` : undefined}
                   >
-                    <Entrada inputMode="decimal" placeholder="0,00" value={trocoPara} onChange={(e) => setTrocoPara(e.target.value)} />
+                    <EntradaMoeda value={trocoPara} onChange={setTrocoPara} />
                   </Campo>
                 )}
               </Grade>

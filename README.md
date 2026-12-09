@@ -122,6 +122,9 @@ Antes, configure o `.env` com o `DATABASE_URL` do banco de produção, um `JWT_S
 
 <p align="center"><img src="./docs/mobile.png" width="280" alt="Versão mobile"/></p>
 
+## 🙏 Créditos
+
+Inspirado no projeto [PDV-Hamburgueria](https://github.com/Tiago-Silva/PDV-Hamburgueria), de [Tiago Silva](https://github.com/Tiago-Silva) (MIT). Esta versão foi reescrita como aplicação web full-stack, com backend, banco de dados e novos módulos.
 
 ## 📄 Licença
 
